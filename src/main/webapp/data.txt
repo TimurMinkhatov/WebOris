@@ -1,0 +1,5 @@
+Логин: timur.minkhatov
+Email: timur.minkhatov@gmail.com
+Пароль: qwerty1234567890
+Сообщение: Hello
+---
