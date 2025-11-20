@@ -9,7 +9,6 @@ import jakarta.servlet.http.HttpServletResponse;
 import model.Product;
 
 import java.io.IOException;
-import java.io.PrintWriter;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -22,13 +21,13 @@ public class ProductServlet extends HttpServlet {
         String action = request.getParameter("action");
 
         if ("add".equals(action)) {
-            showAddForm(response);
+            request.getRequestDispatcher("/product-form.jsp").forward(request, response);
         } else if ("edit".equals(action)) {
             showEditForm(request, response);
         } else if ("view".equals(action)) {
             showProduct(request, response);
         } else {
-            showAllProducts(response);
+            showAllProducts(request, response);
         }
     }
 
@@ -46,101 +45,31 @@ public class ProductServlet extends HttpServlet {
         }
     }
 
-    private void showAllProducts(HttpServletResponse response) throws IOException {
-        response.setContentType("text/html;charset=UTF-8");
-        PrintWriter out = response.getWriter();
-
-        out.println("<!DOCTYPE html>");
-        out.println("<html>");
-        out.println("<head>");
-        out.println("<meta charset='UTF-8'>");
-        out.println("<title>Список товаров</title>");
-        out.println("<style>");
-        out.println("body { font-family: Arial; max-width: 1000px; margin: 50px auto; padding: 20px; }");
-        out.println("table { width: 100%; border-collapse: collapse; margin: 20px 0; }");
-        out.println("th, td { border: 1px solid #ddd; padding: 12px; text-align: left; }");
-        out.println("th { background: #007bff; color: white; }");
-        out.println("a { color: #007bff; text-decoration: none; margin: 0 5px; }");
-        out.println("a:hover { text-decoration: underline; }");
-        out.println(".btn { display: inline-block; padding: 10px 20px; background: #28a745; color: white; text-decoration: none; margin: 20px 10px 20px 0; }");
-        out.println(".btn:hover { background: #218838; }");
-        out.println(".logout { background: #dc3545; }");
-        out.println(".logout:hover { background: #c82333; }");
-        out.println(".header { display: flex; justify-content: space-between; align-items: center; }");
-        out.println("</style>");
-        out.println("</head>");
-        out.println("<body>");
-        out.println("<div class='header'>");
-        out.println("<h1>Список товаров</h1>");
-        out.println("<a class='btn logout' href='/OrisPractice/logout'>Выход</a>");
-        out.println("</div>");
-        out.println("<a class='btn' href='/OrisPractice/products?action=add'>Добавить товар</a>");
-        out.println("<a class='btn' href='/OrisPractice/cart'>Корзина</a>");
+    private void showAllProducts(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
+        List<Product> products = new ArrayList<>();
 
         try (Connection conn = DatabaseConnection.getConnection()) {
             Statement stmt = conn.createStatement();
             ResultSet rs = stmt.executeQuery("SELECT * FROM products ORDER BY id");
 
-            out.println("<table>");
-            out.println("<tr><th>ID</th><th>Название</th><th>Цена</th><th>Описание</th><th>Действия</th></tr>");
-
             while (rs.next()) {
-                out.println("<tr>");
-                out.println("<td>" + rs.getInt("id") + "</td>");
-                out.println("<td>" + rs.getString("name") + "</td>");
-                out.println("<td>" + rs.getDouble("price") + " ₽</td>");
-                out.println("<td>" + rs.getString("description") + "</td>");
-                out.println("<td>");
-                out.println("<a href='/OrisPractice/products?action=view&id=" + rs.getInt("id") + "'>Просмотр</a> | ");
-                out.println("<a href='/OrisPractice/products?action=edit&id=" + rs.getInt("id") + "'>Редактировать</a> | ");
-                out.println("<a href='/OrisPractice/cart?action=add&id=" + rs.getInt("id") + "'>В корзину</a>");
-                out.println("</td>");
-                out.println("</tr>");
+                Product product = new Product(
+                        rs.getInt("id"),
+                        rs.getString("name"),
+                        rs.getDouble("price"),
+                        rs.getString("description")
+                );
+                products.add(product);
             }
-
-            out.println("</table>");
-
         } catch (SQLException e) {
-            out.println("<p>Ошибка: " + e.getMessage() + "</p>");
+            e.printStackTrace();
         }
 
-        out.println("</body>");
-        out.println("</html>");
+        request.setAttribute("products", products);
+        request.getRequestDispatcher("/products.jsp").forward(request, response);
     }
 
-    private void showAddForm(HttpServletResponse response) throws IOException {
-        response.setContentType("text/html;charset=UTF-8");
-        PrintWriter out = response.getWriter();
-
-        out.println("<!DOCTYPE html>");
-        out.println("<html>");
-        out.println("<head>");
-        out.println("<meta charset='UTF-8'>");
-        out.println("<title>Добавить товар</title>");
-        out.println("<style>");
-        out.println("body { font-family: Arial; max-width: 600px; margin: 50px auto; padding: 20px; }");
-        out.println("input, textarea { width: 100%; padding: 10px; margin: 10px 0; box-sizing: border-box; }");
-        out.println("button { width: 100%; padding: 10px; background: #28a745; color: white; border: none; cursor: pointer; }");
-        out.println("button:hover { background: #218838; }");
-        out.println("</style>");
-        out.println("</head>");
-        out.println("<body>");
-        out.println("<h1>Добавить товар</h1>");
-        out.println("<form method='post' action='/OrisPractice/products'>");
-        out.println("<input type='hidden' name='action' value='create'>");
-        out.println("<input name='name' placeholder='Название' required>");
-        out.println("<input name='price' type='number' step='0.01' placeholder='Цена' required>");
-        out.println("<textarea name='description' placeholder='Описание' rows='5'></textarea>");
-        out.println("<button type='submit'>Добавить</button>");
-        out.println("</form>");
-        out.println("<a href='/OrisPractice/products'>Назад к списку</a>");
-        out.println("</body>");
-        out.println("</html>");
-    }
-
-    private void showEditForm(HttpServletRequest request, HttpServletResponse response) throws IOException {
-        response.setContentType("text/html;charset=UTF-8");
-        PrintWriter out = response.getWriter();
+    private void showEditForm(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
         int id = Integer.parseInt(request.getParameter("id"));
 
         try (Connection conn = DatabaseConnection.getConnection()) {
@@ -149,48 +78,21 @@ public class ProductServlet extends HttpServlet {
             ResultSet rs = ps.executeQuery();
 
             if (rs.next()) {
-                out.println("<!DOCTYPE html>");
-                out.println("<html>");
-                out.println("<head>");
-                out.println("<meta charset='UTF-8'>");
-                out.println("<title>Редактировать товар</title>");
-                out.println("<style>");
-                out.println("body { font-family: Arial; max-width: 600px; margin: 50px auto; padding: 20px; }");
-                out.println("input, textarea { width: 100%; padding: 10px; margin: 10px 0; box-sizing: border-box; }");
-                out.println("button { width: 100%; padding: 10px; margin: 5px 0; border: none; cursor: pointer; color: white; }");
-                out.println(".save { background: #007bff; }");
-                out.println(".save:hover { background: #0056b3; }");
-                out.println(".delete { background: #dc3545; }");
-                out.println(".delete:hover { background: #c82333; }");
-                out.println("</style>");
-                out.println("</head>");
-                out.println("<body>");
-                out.println("<h1>Редактировать товар</h1>");
-                out.println("<form method='post' action='/OrisPractice/products'>");
-                out.println("<input type='hidden' name='action' value='update'>");
-                out.println("<input type='hidden' name='id' value='" + rs.getInt("id") + "'>");
-                out.println("<input name='name' value='" + rs.getString("name") + "' required>");
-                out.println("<input name='price' type='number' step='0.01' value='" + rs.getDouble("price") + "' required>");
-                out.println("<textarea name='description' rows='5'>" + rs.getString("description") + "</textarea>");
-                out.println("<button type='submit' class='save'>Сохранить</button>");
-                out.println("</form>");
-                out.println("<form method='post' action='/OrisPractice/products'>");
-                out.println("<input type='hidden' name='action' value='delete'>");
-                out.println("<input type='hidden' name='id' value='" + rs.getInt("id") + "'>");
-                out.println("<button type='submit' class='delete'>Удалить</button>");
-                out.println("</form>");
-                out.println("<a href='/OrisPractice/products'>Назад к списку</a>");
-                out.println("</body>");
-                out.println("</html>");
+                Product product = new Product(
+                        rs.getInt("id"),
+                        rs.getString("name"),
+                        rs.getDouble("price"),
+                        rs.getString("description")
+                );
+                request.setAttribute("product", product);
+                request.getRequestDispatcher("/product-form.jsp").forward(request, response);
             }
         } catch (SQLException e) {
-            out.println("<p>Ошибка: " + e.getMessage() + "</p>");
+            e.printStackTrace();
         }
     }
 
-    private void showProduct(HttpServletRequest request, HttpServletResponse response) throws IOException {
-        response.setContentType("text/html;charset=UTF-8");
-        PrintWriter out = response.getWriter();
+    private void showProduct(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
         int id = Integer.parseInt(request.getParameter("id"));
 
         try (Connection conn = DatabaseConnection.getConnection()) {
@@ -199,29 +101,17 @@ public class ProductServlet extends HttpServlet {
             ResultSet rs = ps.executeQuery();
 
             if (rs.next()) {
-                out.println("<!DOCTYPE html>");
-                out.println("<html>");
-                out.println("<head>");
-                out.println("<meta charset='UTF-8'>");
-                out.println("<title>" + rs.getString("name") + "</title>");
-                out.println("<style>");
-                out.println("body { font-family: Arial; max-width: 600px; margin: 50px auto; padding: 20px; }");
-                out.println("h1 { color: #333; }");
-                out.println("p { line-height: 1.6; }");
-                out.println(".price { font-size: 24px; color: #28a745; font-weight: bold; }");
-                out.println("a { color: #007bff; text-decoration: none; }");
-                out.println("</style>");
-                out.println("</head>");
-                out.println("<body>");
-                out.println("<h1>" + rs.getString("name") + "</h1>");
-                out.println("<p class='price'>" + rs.getDouble("price") + " ₽</p>");
-                out.println("<p>" + rs.getString("description") + "</p>");
-                out.println("<a href='/OrisPractice/products'>Назад к списку</a>");
-                out.println("</body>");
-                out.println("</html>");
+                Product product = new Product(
+                        rs.getInt("id"),
+                        rs.getString("name"),
+                        rs.getDouble("price"),
+                        rs.getString("description")
+                );
+                request.setAttribute("product", product);
+                request.getRequestDispatcher("/product-view.jsp").forward(request, response);
             }
         } catch (SQLException e) {
-            out.println("<p>Ошибка: " + e.getMessage() + "</p>");
+            e.printStackTrace();
         }
     }
 

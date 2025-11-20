@@ -23,40 +23,7 @@ public class LoginServlet extends HttpServlet {
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
-        response.setContentType("text/html;charset=UTF-8");
-        PrintWriter out = response.getWriter();
-
-        String error = request.getParameter("error");
-
-        out.println("<!DOCTYPE html>");
-        out.println("<html>");
-        out.println("<head>");
-        out.println("<meta charset='UTF-8'>");
-        out.println("<title>Вход</title>");
-        out.println("<style>");
-        out.println("body { font-family: Arial; max-width: 500px; margin: 50px auto; padding: 20px; }");
-        out.println("input { width: 100%; padding: 10px; margin: 10px 0; box-sizing: border-box; }");
-        out.println("button { width: 100%; padding: 10px; background: #007bff; color: white; border: none; cursor: pointer; }");
-        out.println("button:hover { background: #0056b3; }");
-        out.println(".error { color: red; margin: 10px 0; }");
-        out.println("a { color: #007bff; }");
-        out.println("</style>");
-        out.println("</head>");
-        out.println("<body>");
-        out.println("<h1>Вход</h1>");
-
-        if (error != null) {
-            out.println("<div class='error'>" + error + "</div>");
-        }
-
-        out.println("<form method='post' action='/OrisPractice/login'>");
-        out.println("<input name='username' type='text' placeholder='Имя пользователя' required>");
-        out.println("<input name='password' type='password' placeholder='Пароль' required>");
-        out.println("<button type='submit'>Войти</button>");
-        out.println("</form>");
-        out.println("<p>Нет аккаунта? <a href='/OrisPractice/register'>Зарегистрироваться</a></p>");
-        out.println("</body>");
-        out.println("</html>");
+        request.getRequestDispatcher("/login.jsp").forward(request, response);
     }
 
     @Override
@@ -81,10 +48,10 @@ public class LoginServlet extends HttpServlet {
                     return;
                 }
             }
-            response.sendRedirect("/OrisPractice/login?error=" + URLEncoder.encode("Неверное имя пользователя или пароль", StandardCharsets.UTF_8));
+            response.sendRedirect("/OrisPractice/login.jsp?error=" + URLEncoder.encode("Неверное имя пользователя или пароль", StandardCharsets.UTF_8));
         } catch (Exception e) {
             e.printStackTrace();
-            response.sendRedirect("/OrisPractice/login?error=" + URLEncoder.encode("Ошибка при входе", StandardCharsets.UTF_8));
+            response.sendRedirect("/OrisPractice/login.jsp?error=" + URLEncoder.encode("Ошибка при входе", StandardCharsets.UTF_8));
         }
     }
 }

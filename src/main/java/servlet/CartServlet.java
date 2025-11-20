@@ -7,9 +7,9 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
+import model.Product;
 
 import java.io.IOException;
-import java.io.PrintWriter;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -61,38 +61,13 @@ public class CartServlet extends HttpServlet {
         response.sendRedirect("/OrisPractice/cart");
     }
 
-    private void showCart(HttpServletRequest request, HttpServletResponse response) throws IOException {
-        response.setContentType("text/html;charset=UTF-8");
-        PrintWriter out = response.getWriter();
+    private void showCart(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
         HttpSession session = request.getSession();
-
         List<Integer> cart = (List<Integer>) session.getAttribute("cart");
+        List<Product> cartProducts = new ArrayList<>();
+        double total = 0;
 
-        out.println("<!DOCTYPE html>");
-        out.println("<html>");
-        out.println("<head>");
-        out.println("<meta charset='UTF-8'>");
-        out.println("<title>Корзина</title>");
-        out.println("<style>");
-        out.println("body { font-family: Arial; max-width: 1000px; margin: 50px auto; padding: 20px; }");
-        out.println("table { width: 100%; border-collapse: collapse; margin: 20px 0; }");
-        out.println("th, td { border: 1px solid #ddd; padding: 12px; text-align: left; }");
-        out.println("th { background: #007bff; color: white; }");
-        out.println("a { color: #007bff; text-decoration: none; }");
-        out.println(".total { font-size: 20px; font-weight: bold; margin: 20px 0; }");
-        out.println("</style>");
-        out.println("</head>");
-        out.println("<body>");
-        out.println("<h1>Корзина</h1>");
-
-        if (cart == null || cart.isEmpty()) {
-            out.println("<p>Корзина пуста</p>");
-        } else {
-            out.println("<table>");
-            out.println("<tr><th>ID</th><th>Название</th><th>Цена</th><th>Действия</th></tr>");
-
-            double total = 0;
-
+        if (cart != null && !cart.isEmpty()) {
             try (Connection conn = DatabaseConnection.getConnection()) {
                 for (Integer productId : cart) {
                     PreparedStatement ps = conn.prepareStatement("SELECT * FROM products WHERE id = ?");
@@ -100,27 +75,23 @@ public class CartServlet extends HttpServlet {
                     ResultSet rs = ps.executeQuery();
 
                     if (rs.next()) {
-                        double price = rs.getDouble("price");
-                        total += price;
-
-                        out.println("<tr>");
-                        out.println("<td>" + rs.getInt("id") + "</td>");
-                        out.println("<td>" + rs.getString("name") + "</td>");
-                        out.println("<td>" + price + " ₽</td>");
-                        out.println("<td><a href='/OrisPractice/cart?action=remove&id=" + productId + "'>Удалить</a></td>");
-                        out.println("</tr>");
+                        Product product = new Product(
+                                rs.getInt("id"),
+                                rs.getString("name"),
+                                rs.getDouble("price"),
+                                rs.getString("description")
+                        );
+                        cartProducts.add(product);
+                        total += product.getPrice();
                     }
                 }
             } catch (SQLException e) {
-                out.println("<p>Ошибка: " + e.getMessage() + "</p>");
+                e.printStackTrace();
             }
-
-            out.println("</table>");
-            out.println("<p class='total'>Итого: " + total + " ₽</p>");
         }
 
-        out.println("<a href='/OrisPractice/products'>Вернуться к товарам</a>");
-        out.println("</body>");
-        out.println("</html>");
+        request.setAttribute("cartProducts", cartProducts);
+        request.setAttribute("total", total);
+        request.getRequestDispatcher("/cart.jsp").forward(request, response);
     }
 }
