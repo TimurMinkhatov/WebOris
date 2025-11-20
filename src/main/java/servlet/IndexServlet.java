@@ -10,6 +10,6 @@ import java.io.IOException;
 public class IndexServlet extends HttpServlet {
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response) throws IOException {
-        response.sendRedirect("/OrisPractice/products");
+        response.sendRedirect("/OrisPractice/register");
     }
 }

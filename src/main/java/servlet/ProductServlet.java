@@ -64,10 +64,16 @@ public class ProductServlet extends HttpServlet {
         out.println("a:hover { text-decoration: underline; }");
         out.println(".btn { display: inline-block; padding: 10px 20px; background: #28a745; color: white; text-decoration: none; margin: 20px 10px 20px 0; }");
         out.println(".btn:hover { background: #218838; }");
+        out.println(".logout { background: #dc3545; }");
+        out.println(".logout:hover { background: #c82333; }");
+        out.println(".header { display: flex; justify-content: space-between; align-items: center; }");
         out.println("</style>");
         out.println("</head>");
         out.println("<body>");
+        out.println("<div class='header'>");
         out.println("<h1>Список товаров</h1>");
+        out.println("<a class='btn logout' href='/OrisPractice/logout'>Выход</a>");
+        out.println("</div>");
         out.println("<a class='btn' href='/OrisPractice/products?action=add'>Добавить товар</a>");
         out.println("<a class='btn' href='/OrisPractice/cart'>Корзина</a>");
 
